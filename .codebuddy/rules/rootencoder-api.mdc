@@ -1,0 +1,745 @@
+---
+description: RootEncoder 和 RTSP-Server 库的完整 API 使用指南，包含官方文档、示例代码和最佳实践
+alwaysApply: false
+enabled: true
+updatedAt: 2025-12-29T18:00:00.000Z
+provider: 
+---
+
+# RootEncoder + RTSP-Server 完整 API 指南
+
+> 官方文档: https://pedrosg94.github.io/RootEncoder/
+> GitHub: https://github.com/pedroSG94/RootEncoder
+> RTSP-Server: https://github.com/pedroSG94/RTSP-Server
+
+## 依赖配置
+
+```kotlin
+// settings.gradle.kts
+dependencyResolutionManagement {
+    repositories {
+        maven { url = uri("https://jitpack.io") }
+    }
+}
+
+// app/build.gradle.kts
+dependencies {
+    implementation("com.github.pedroSG94.RootEncoder:library:2.6.1")
+    implementation("com.github.pedroSG94:RTSP-Server:1.3.6")
+    // 可选：支持 CameraX 和 USB 摄像头
+    // implementation("com.github.pedroSG94.RootEncoder:extra-sources:2.6.1")
+}
+```
+
+## 权限要求
+
+```xml
+<uses-permission android:name="android.permission.INTERNET" />
+<uses-permission android:name="android.permission.RECORD_AUDIO" />
+<uses-permission android:name="android.permission.CAMERA" />
+```
+
+---
+
+## 核心类和导入
+
+```kotlin
+// RTSP-Server 库
+import com.pedro.rtspserver.RtspServerCamera2
+
+// RootEncoder 库
+import com.pedro.common.VideoCodec
+import com.pedro.common.AudioCodec
+import com.pedro.common.ConnectChecker
+import com.pedro.library.view.OpenGlView
+import com.pedro.encoder.input.video.CameraHelper
+```
+
+---
+
+## RtspServerCamera2 构造函数
+
+```kotlin
+// 方式1: 使用 OpenGlView (推荐，支持预览和滤镜)
+RtspServerCamera2(openGlView: OpenGlView, connectChecker: ConnectChecker, port: Int)
+
+// 方式2: 使用 Context (后台模式，无预览)
+RtspServerCamera2(context: Context, connectChecker: ConnectChecker, port: Int)
+
+// ⚠️ 错误: 不支持 SurfaceView
+// RtspServerCamera2(surfaceView: SurfaceView, ...) // 编译错误!
+```
+
+### RtspServerCamera2 特有方法
+
+```kotlin
+// 启动 RTSP 服务（无参数，服务端模式）
+fun startStream()
+
+// 获取流客户端管理器
+fun getStreamClient(): RtspServerStreamClient
+```
+
+---
+
+## RtspServer 服务器配置 API (RTSP-Server 库)
+
+### 认证配置
+
+```kotlin
+// 设置用户名和密码（基础认证）
+// ⚠️ 必须在 startServer() 之前调用
+rtspServer.setAuth(user: String?, password: String?)
+
+// 示例
+rtspServer.setAuth("admin", "123456")
+rtspServer.setAuth(null, null)  // 禁用认证
+```
+
+### Socket 配置
+
+```kotlin
+// 设置 Socket 类型（必须在启动前调用）
+rtspServer.setSocketType(socketType: SocketType)
+
+// 设置 Socket 超时时间（毫秒）
+rtspServer.setSocketTimeout(timeout: Long)
+
+// 强制 IP 类型（IPv4/IPv6/All，必须在启动前调用）
+rtspServer.forceIpType(ipType: IpType)
+```
+
+### 音视频模式配置
+
+```kotlin
+// 设置纯音频模式（禁用视频）
+rtspServer.setOnlyAudio(onlyAudio: Boolean)
+
+// 设置纯视频模式（禁用音频）
+rtspServer.setOnlyVideo(onlyVideo: Boolean)
+```
+
+### 编解码器配置
+
+```kotlin
+// 设置视频编解码器（必须在启动前调用）
+rtspServer.setVideoCodec(videoCodec: VideoCodec)  // H264, H265, AV1
+
+// 设置音频编解码器（必须在启动前调用）
+rtspServer.setAudioCodec(audioCodec: AudioCodec)  // AAC, G711, OPUS
+```
+
+### 其他配置
+
+```kotlin
+// 启用/禁用日志
+rtspServer.setLogs(enable: Boolean)
+
+// 设置数据传输延迟
+rtspServer.setDelay(delay: Long)
+```
+
+### 服务器状态查询
+
+```kotlin
+// 检查服务器是否运行
+rtspServer.isRunning(): Boolean
+
+// 获取连接的客户端数量
+rtspServer.getNumClients(): Int
+
+// 获取服务器 IP 地址
+rtspServer.getIPAddress(): String
+```
+
+### ⚠️ 重要限制
+
+| 配置项 | 限制 |
+|--------|------|
+| `port` | 只能在构造函数中设置，运行时不可修改 |
+| `setAuth` | 必须在 `startServer()` 之前调用 |
+| `setVideoCodec` | 必须在 `startServer()` 之前调用 |
+| `setAudioCodec` | 必须在 `startServer()` 之前调用 |
+| `setSocketType` | 必须在 `startServer()` 之前调用 |
+| `forceIpType` | 必须在 `startServer()` 之前调用 |
+
+---
+
+## Camera2Base 完整 API (RtspServerCamera2 继承自此类)
+
+### prepareVideo 方法签名 (官方文档)
+
+```kotlin
+// 默认参数（640x480, 30fps, 1200kbps, rotation=90）
+open fun prepareVideo(): Boolean
+
+// 基础参数版本
+open fun prepareVideo(
+    width: Int,           // 分辨率宽度
+    height: Int,          // 分辨率高度
+    bitrate: Int          // 视频码率 (bps)
+): Boolean
+
+// 向后兼容版本（注意：无 iFrameInterval）
+open fun prepareVideo(
+    width: Int,           // 分辨率宽度
+    height: Int,          // 分辨率高度
+    fps: Int,             // 帧率
+    bitrate: Int,         // 视频码率 (bps)
+    rotation: Int         // 旋转角度
+): Boolean
+
+// 标准参数版本 ⚠️ 推荐使用
+open fun prepareVideo(
+    width: Int,           // 分辨率宽度
+    height: Int,          // 分辨率高度
+    fps: Int,             // 帧率
+    bitrate: Int,         // 视频码率 (bps)
+    iFrameInterval: Int,  // 关键帧间隔 (秒)
+    rotation: Int         // 旋转角度 (0, 90, 180, 270)
+): Boolean
+
+// 含 Profile/Level 版本
+open fun prepareVideo(
+    width: Int, height: Int, fps: Int, bitrate: Int, 
+    iFrameInterval: Int, rotation: Int, 
+    profile: Int,         // H264 Profile (MediaCodecInfo.CodecProfileLevel)
+    level: Int            // H264 Level
+): Boolean
+
+// 完整参数版本（含录制分辨率）
+open fun prepareVideo(
+    width: Int, height: Int, fps: Int, bitrate: Int, 
+    iFrameInterval: Int, rotation: Int, profile: Int, level: Int,
+    recordWidth: Int,     // 录制宽度
+    recordHeight: Int,    // 录制高度
+    recordBitrate: Int    // 录制码率
+): Boolean
+```
+
+### prepareAudio 方法签名 (官方文档)
+
+```kotlin
+// 默认参数（64kbps, 32kHz, 立体声, 无回声消除/噪声抑制）
+open fun prepareAudio(): Boolean
+
+// 3 参数版本（无回声消除/噪声抑制）
+open fun prepareAudio(
+    bitrate: Int,           // 音频码率 (bps)
+    sampleRate: Int,        // 采样率 (8000, 16000, 22500, 32000, 44100)
+    isStereo: Boolean       // 是否立体声
+): Boolean
+
+// 5 参数版本 ⚠️ 推荐使用
+open fun prepareAudio(
+    bitrate: Int,           // 音频码率 (bps)
+    sampleRate: Int,        // 采样率
+    isStereo: Boolean,      // 是否立体声
+    echoCanceler: Boolean,  // 回声消除
+    noiseSuppressor: Boolean // 噪声抑制
+): Boolean
+
+// 完整参数版本（含音频源）
+open fun prepareAudio(
+    audioSource: Int,       // 音频源
+    bitrate: Int,           // 音频码率 (bps)
+    sampleRate: Int,        // 采样率
+    isStereo: Boolean,      // 是否立体声
+    echoCanceler: Boolean,  // 回声消除
+    noiseSuppressor: Boolean // 噪声抑制
+): Boolean
+```
+
+### startPreview 方法签名 (官方文档)
+
+```kotlin
+// 默认预览
+open fun startPreview()
+
+// 指定相机朝向
+open fun startPreview(cameraFacing: CameraHelper.Facing)
+
+// 指定相机 ID 和分辨率
+open fun startPreview(cameraId: String, width: Int, height: Int)
+
+// 指定朝向和分辨率
+open fun startPreview(
+    cameraFacing: CameraHelper.Facing, 
+    width: Int, 
+    height: Int
+)
+
+// 完整参数（含帧率和旋转角度）
+open fun startPreview(
+    cameraFacing: CameraHelper.Facing, 
+    width: Int, 
+    height: Int, 
+    fps: Int,       // 预览帧率
+    rotation: Int   // 预览旋转
+)
+```
+
+---
+
+## RtspServerStreamClient API
+
+通过 `camera.getStreamClient()` 获取，用于查询客户端和流状态：
+
+```kotlin
+val streamClient = camera.getStreamClient()
+
+// 获取连接的客户端数量
+streamClient.getNumClients(): Int
+
+// 获取丢弃的音频帧数
+streamClient.droppedAudioFrames(): Long
+
+// 获取丢弃的视频帧数
+streamClient.droppedVideoFrames(): Long
+
+// 获取发送的字节数
+streamClient.bytesSend(): Long
+
+// 检查是否有网络拥塞
+streamClient.hasCongestion(): Boolean
+
+// 重置丢帧计数
+streamClient.resetDroppedAudioFrames()
+streamClient.resetDroppedVideoFrames()
+```
+
+---
+
+## 完整使用流程
+
+### 1. 创建实例
+
+```kotlin
+val camera = RtspServerCamera2(openGlView, connectChecker, 8554)
+```
+
+### 2. 设置编码器
+
+```kotlin
+camera.setVideoCodec(VideoCodec.H264)  // H264, H265, AV1
+camera.setAudioCodec(AudioCodec.AAC)   // AAC, G711, OPUS
+```
+
+### 3. 准备视频
+
+```kotlin
+// 示例: 1920x1080, 30fps, 4Mbps, 2秒关键帧, 不旋转
+val videoPrepared = camera.prepareVideo(
+    1920,           // width
+    1080,           // height
+    30,             // fps
+    4_000_000,      // bitrate (bps)
+    2,              // iFrameInterval
+    0               // rotation
+)
+```
+
+### 4. 准备音频
+
+```kotlin
+// 示例: 128kbps, 44.1kHz, 立体声, 开启回声消除和噪声抑制
+val audioPrepared = camera.prepareAudio(
+    128_000,        // bitrate (bps)
+    44100,          // sampleRate
+    true,           // isStereo
+    true,           // echoCanceler
+    true            // noiseSuppressor
+)
+```
+
+### 5. 开始预览 ⚠️ 必须在 startStream 之前!
+
+```kotlin
+// 简单调用
+camera.startPreview(CameraHelper.Facing.BACK)
+
+// 指定分辨率 (推荐)
+camera.startPreview(
+    CameraHelper.Facing.BACK,  // 或 CameraHelper.Facing.FRONT
+    1920,                       // 预览宽度
+    1080,                       // 预览高度
+    30,                         // 帧率
+    0                           // 旋转
+)
+```
+
+### 6. 开始推流
+
+```kotlin
+// RTSP 服务端模式 - 无参数
+camera.startStream()
+
+// 检查状态
+if (!camera.isStreaming) {
+    camera.startStream()
+}
+```
+
+### 7. 停止和释放
+
+```kotlin
+// 停止推流
+if (camera.isStreaming) {
+    camera.stopStream()
+}
+
+// 停止预览
+if (camera.isOnPreview) {
+    camera.stopPreview()
+}
+
+// 释放资源 (Activity 销毁时调用)
+// camera.release()  // 注意: 某些版本可能没有此方法
+```
+
+---
+
+## ConnectChecker 回调接口
+
+```kotlin
+val connectChecker = object : ConnectChecker {
+    override fun onConnectionStarted(url: String) {
+        // 客户端开始连接
+        Log.d(TAG, "Connection started: $url")
+    }
+    
+    override fun onConnectionSuccess() {
+        // 连接成功
+        Log.d(TAG, "Connection success")
+    }
+    
+    override fun onConnectionFailed(reason: String) {
+        // 连接失败
+        Log.e(TAG, "Connection failed: $reason")
+    }
+    
+    override fun onNewBitrate(bitrate: Long) {
+        // 码率变化
+        Log.d(TAG, "New bitrate: $bitrate")
+    }
+    
+    override fun onDisconnect() {
+        // 断开连接
+        Log.d(TAG, "Disconnected")
+    }
+    
+    override fun onAuthError() {
+        // 认证错误
+        Log.e(TAG, "Auth error")
+    }
+    
+    override fun onAuthSuccess() {
+        // 认证成功
+        Log.d(TAG, "Auth success")
+    }
+}
+```
+
+---
+
+## 常用 API 方法
+
+### 状态查询
+
+```kotlin
+camera.isStreaming      // 是否正在推流
+camera.isOnPreview      // 是否正在预览
+camera.isRecording      // 是否正在录制
+```
+
+### 摄像头控制
+
+```kotlin
+camera.switchCamera()                    // 切换前后摄像头
+camera.setZoom(level: Float)             // 设置缩放 (0.0-1.0)
+camera.enableLantern()                   // 开启闪光灯
+camera.disableLantern()                  // 关闭闪光灯
+camera.isLanternSupported                // 是否支持闪光灯
+camera.isLanternEnabled                  // 闪光灯是否开启
+camera.tapToFocus(view, event)           // 点击对焦
+```
+
+### 视频增强
+
+```kotlin
+camera.enableVideoStabilization()        // 启用电子防抖 (EIS)
+camera.enableOpticalVideoStabilization() // 启用光学防抖 (OIS)
+camera.enableFaceDetection()             // 启用人脸检测
+// ⚠️ 注意: 同时启用 EIS 和 OIS 可能导致异常
+```
+
+### 动态调整
+
+```kotlin
+camera.setVideoBitrate(bitrate: Int)     // 动态调整视频码率
+camera.disableAudio()                    // 禁用音频
+camera.enableAudio()                     // 启用音频
+camera.disableVideo()                    // 禁用视频
+camera.enableVideo()                     // 启用视频
+```
+
+### 录制 (需 API 26+)
+
+```kotlin
+camera.startRecord(path: String)                          // 开始录制到文件
+camera.startRecord(fd: FileDescriptor, listener)          // 录制到文件描述符
+camera.stopRecord()                                       // 停止录制
+camera.pauseRecord()                                      // 暂停录制
+camera.resumeRecord()                                     // 恢复录制
+```
+
+---
+
+## OpenGlView API (官方文档)
+
+### 核心方法
+
+```kotlin
+// 渲染控制
+openGlView.start()                       // 启动渲染
+openGlView.stop()                        // 停止渲染
+openGlView.isRunning()                   // 检查是否运行中
+
+// 滤镜管理
+openGlView.addFilter(filter)             // 添加滤镜
+openGlView.removeFilter(filter)          // 移除滤镜
+openGlView.clearFilters()                // 清空滤镜
+openGlView.setFilter(filter)             // 替换滤镜
+
+// 预览控制
+openGlView.setIsPreviewHorizontalFlip(flip: Boolean)  // 水平翻转预览
+openGlView.setIsPreviewVerticalFlip(flip: Boolean)    // 垂直翻转预览
+openGlView.setStreamRotation(rotation: Int)           // 设置流旋转角度
+
+// 视频控制
+openGlView.muteVideo()                   // 静音视频
+openGlView.unMuteVideo()                 // 取消静音
+openGlView.isVideoMuted()                // 检查是否静音
+
+// 编码设置
+openGlView.setEncoderSize(width, height) // 设置编码尺寸
+openGlView.forceFpsLimit(fps)            // 强制帧率限制
+
+// 截图
+openGlView.takePhoto(callback)           // 截图
+
+// Surface 获取
+openGlView.getSurface()                  // 获取 Surface
+openGlView.getSurfaceTexture()           // 获取 SurfaceTexture
+```
+
+### SurfaceHolder.Callback
+
+```kotlin
+openGlView.holder.addCallback(object : SurfaceHolder.Callback {
+    override fun surfaceCreated(holder: SurfaceHolder) {
+        // Surface 创建完成，可以开始预览
+    }
+    override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
+        // Surface 尺寸变化
+    }
+    override fun surfaceDestroyed(holder: SurfaceHolder) {
+        // Surface 销毁，必须停止预览
+    }
+})
+```
+
+---
+
+## 正确的启动顺序 ⚠️ 关键!
+
+```kotlin
+// ✅ 正确顺序
+1. 创建 RtspServerCamera2 实例
+2. 设置编码器 (setVideoCodec, setAudioCodec)
+3. prepareVideo()
+4. prepareAudio()
+5. startPreview()  // 必须先预览!
+6. startStream()   // 然后才能推流!
+
+// ❌ 错误顺序 - 会导致黑屏!
+camera.startStream()
+camera.startPreview()  // 太晚了!
+```
+
+---
+
+## 常见问题排查
+
+### 问题1: 黑屏但状态显示正在推流
+
+**可能原因**:
+1. `startPreview()` 和 `startStream()` 顺序错误
+2. Surface 未就绪就调用了 startPreview
+3. prepareVideo 参数顺序错误
+
+**解决**:
+```kotlin
+// 确保 Surface 就绪后再开始
+surfaceHolder.addCallback(object : SurfaceHolder.Callback {
+    override fun surfaceCreated(holder: SurfaceHolder) {
+        // Surface 就绪，可以开始
+        camera.prepareVideo(...)
+        camera.prepareAudio(...)
+        camera.startPreview(facing, width, height)
+        camera.startStream()
+    }
+})
+```
+
+### 问题2: prepareVideo 参数顺序
+
+**官方文档顺序**: `width, height, fps, bitrate, iFrameInterval, rotation`
+
+```kotlin
+// ✅ 正确
+camera.prepareVideo(1920, 1080, 30, 4000000, 2, 0)
+
+// ❌ 错误 (bitrate 和 fps 位置搞反)
+camera.prepareVideo(1920, 1080, 4000000, 30, 2, 0)
+```
+
+### 问题3: prepareAudio 参数顺序
+
+**官方文档顺序**: `bitrate, sampleRate, isStereo[, echoCanceler, noiseSuppressor]`
+
+```kotlin
+// ✅ 正确 (5 参数版本)
+camera.prepareAudio(128000, 44100, true, true, true)
+
+// ✅ 正确 (3 参数版本)
+camera.prepareAudio(128000, 44100, true)
+```
+
+### 问题4: 找不到 RtspServerCamera2
+
+**原因**: 缺少 RTSP-Server 依赖
+
+**解决**:
+```kotlin
+implementation("com.github.pedroSG94:RTSP-Server:1.3.6")
+```
+
+### 问题5: 认证设置不生效
+
+**原因**: `setAuth` 必须在 `startServer()` 之前调用
+
+**解决**: 目前 `RtspServerCamera2` 没有直接暴露 `setAuth` 方法，需要通过内部的 `RtspServer` 实例设置。如需认证功能，可能需要修改库源码或使用其他方案。
+
+### 问题6: 端口修改后不生效
+
+**原因**: 端口只能在构造函数中设置，运行时不可修改
+
+**解决**: 需要重新创建 `RtspServerCamera2` 实例：
+```kotlin
+// 停止当前服务
+camera.stopStream()
+camera.stopPreview()
+
+// 重新创建实例
+camera = RtspServerCamera2(context, connectChecker, newPort)
+```
+
+---
+
+## 完整示例代码
+
+```kotlin
+class RtspServerManager(private val context: Context) : ConnectChecker {
+    private var camera: RtspServerCamera2? = null
+    
+    fun initialize(openGlView: OpenGlView, port: Int) {
+        camera = RtspServerCamera2(openGlView, this, port)
+    }
+    
+    fun startStreaming(
+        width: Int = 1920,
+        height: Int = 1080,
+        fps: Int = 30,
+        videoBitrate: Int = 4_000_000,
+        audioBitrate: Int = 128_000,
+        sampleRate: Int = 44100,
+        isStereo: Boolean = true,
+        echoCanceler: Boolean = true,
+        noiseSuppressor: Boolean = true,
+        facing: CameraHelper.Facing = CameraHelper.Facing.BACK
+    ): Boolean {
+        val cam = camera ?: return false
+        
+        // 1. 设置编码器
+        cam.setVideoCodec(VideoCodec.H264)
+        cam.setAudioCodec(AudioCodec.AAC)
+        
+        // 2. 准备视频 (注意参数顺序: width, height, fps, bitrate, iFrame, rotation)
+        if (!cam.prepareVideo(width, height, fps, videoBitrate, 2, 0)) {
+            return false
+        }
+        
+        // 3. 准备音频 (注意参数顺序: bitrate, sampleRate, isStereo, echo, noise)
+        cam.prepareAudio(audioBitrate, sampleRate, isStereo, echoCanceler, noiseSuppressor)
+        
+        // 4. 先预览
+        cam.startPreview(facing, width, height)
+        
+        // 5. 再推流
+        cam.startStream()
+        
+        return true
+    }
+    
+    fun getClientCount(): Int {
+        return camera?.getStreamClient()?.getNumClients() ?: 0
+    }
+    
+    fun stopStreaming() {
+        camera?.apply {
+            if (isStreaming) stopStream()
+            if (isOnPreview) stopPreview()
+        }
+    }
+    
+    // ConnectChecker 实现...
+    override fun onConnectionStarted(url: String) {}
+    override fun onConnectionSuccess() {}
+    override fun onConnectionFailed(reason: String) {}
+    override fun onNewBitrate(bitrate: Long) {}
+    override fun onDisconnect() {}
+    override fun onAuthError() {}
+    override fun onAuthSuccess() {}
+}
+```
+
+---
+
+## RTSP-Server 库文件结构
+
+```
+com.pedro.rtspserver/
+├── RtspServerCamera1.kt      # Camera1 API 实现
+├── RtspServerCamera2.kt      # Camera2 API 实现 (推荐)
+├── RtspServerDisplay.kt      # 屏幕捕获实现
+├── RtspServerFromFile.kt     # 从文件读取实现
+├── RtspServerOnlyAudio.kt    # 仅音频实现
+├── RtspServerStream.kt       # 基础流实现
+├── server/
+│   └── RtspServer.kt         # RTSP 服务器核心
+├── socket/                   # Socket 相关
+└── util/                     # 工具类
+```
+
+---
+
+## 参考链接
+
+- **RootEncoder KDoc**: https://pedrosg94.github.io/RootEncoder/
+- **Camera2Base API**: https://pedrosg94.github.io/RootEncoder/library/com.pedro.library.base/-camera2-base/index.html
+- **OpenGlView API**: https://pedrosg94.github.io/RootEncoder/library/com.pedro.library.view/-open-gl-view/index.html
+- **RTSP 模块**: https://pedrosg94.github.io/RootEncoder/rtsp/index.html
+- **GitHub RootEncoder**: https://github.com/pedroSG94/RootEncoder
+- **GitHub RTSP-Server**: https://github.com/pedroSG94/RTSP-Server
+- **Wiki 文档**: https://github.com/pedroSG94/RootEncoder/wiki

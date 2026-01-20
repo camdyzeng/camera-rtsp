@@ -1,0 +1,58 @@
+--------- beginning of main
+12-29 11:42:30.758   719   719 D lights  : write_int open fd=6
+12-29 11:42:30.759  1558  1800 I TrafficMonitor: update:rxPkts:39,txPkts:43,rxBytes:2072,txBytes:16714
+12-29 11:42:30.759  1558  1800 I TrafficMonitor: gettimer:interval=2000
+12-29 11:42:30.759   939  1019 D AAL     : onBacklightChanged: 149/1023 -> 148/1023(phy:296/4095)
+12-29 11:42:30.759   939  1019 D AAL     : LABC: LABC after setTarget isSmoothBacklight=0 
+12-29 11:42:30.761 31838 31926 I RtspSender: wrote Audio packet, size 146
+12-29 11:42:30.761 31838 31926 I RtspSender: wrote Audio packet, size 154
+12-29 11:42:30.762   905 32042 D AFAlgo  : 3 70 1 : 
+12-29 11:42:30.762   905 32042 E pd_buf_mgr_c601kes: GetPDWinSetting+ numROIs(2) (GetPDWinSetting){#354:vendor/mediatek/proprietary/custom/mt6853/hal/pd_buf_mgr/c601kes_main/c601kes_pdbuf.cpp}
+12-29 11:42:30.764   905 31976 D ULog    : R AppRequest:983 M[CameraDevice:187001] -  :mtkcam-AppStreamMgr #1132204
+12-29 11:42:30.764   905 31976 I mtkcam-AppStreamMgr: [0-CallbackHandler::convertMetaToHidlWithMergeEnabled] 0:cvtMeta|req:983 =partRes:10 size:73656
+12-29 11:42:30.765   904 31955 D MtkOmxVencV4L2: v4l2_set_dma_in_memory fd 16, bytesused 3686400, data_offset 0
+12-29 11:42:30.771   905 32040 I FlickerAlgo: [flk_SendCmd] CMD_DETECT
+12-29 11:42:30.771   905 32040 I FlickerAlgo: [DoCmdDetect] type(0) n_win_h(3) n_win_w(6) win_wd(766) win_ht(1142) cur_freq(50)
+12-29 11:42:30.774   905 32040 I FlickerAlgo: Freq_out = 4485890, 3720751, 2378725, 2761, 199713, 164307, 515600, 2854105, 27893
+12-29 11:42:30.775   676 32038 D         : UL raw: type = 0, ch: 2, ch mask: 0xc, fs for pcm: 48000, fs for content: 48000, fmt = 0x1, period = 20, p_ul_buf_in->b_interleave =0, p_ul_buf_in->data_buf.data_size =3840
+12-29 11:42:30.775   676 32038 D         : UL processed: type = 1, ch: 2, ch mask: 0xc, fs for pcm: 48000, fs for content: 48000, fmt = 0x1, period = 20, b_interleave =0
+12-29 11:42:30.775   939  1019 D AAL     : 12-29 11:42:30.760 BL= 148,ESS= 256, 
+12-29 11:42:30.776   905 32003 W ifunc_cam_twin: [update_afterRunTwin_Dma] WARNING: slave_num 1 but channel.size() 1
+12-29 11:42:30.776   905 31981 W TaskMgr : [sendEvent] Sync 3A End
+12-29 11:42:30.776   905 32003 E IspDrv_CAM: IspDrv_CAM[vendor/mediatek/proprietary/hardware/mtkcam/drv/src/isp/isp_6s/isp/../mt6853/isp/isp_drv_cam.cpp, setDeviceInfo, line2013] ERROR: [0x0][0_0]:unsupported cmd:0x20000000 (setDeviceInfo){#2013:vendor/mediatek/proprietary/hardware/mtkcam/drv/src/isp/isp_6s/isp/../mt6853/isp/isp_drv_cam.cpp}
+12-29 11:42:30.776   905 31981 D MtkCam/ATMsEventMgr: [HIDL]get factor(APP_NAME), factor_value(3rd_party)
+12-29 11:42:30.777   905 31981 D CcuCtrlAe: [dequeCcuAeStat] m_sensorIdx:0 magic_is_ready:986 query_magic:986 duration_us:0.000000 aeOutputVa:0x7d67200000 ridx:0 req/key/cwv_y_le/cwv_y_se:988/987/211/211
+12-29 11:42:30.777 31838 31926 I BasePacket: waiting for keyframe
+12-29 11:42:30.778   905 10567 D ULog    : R AppRequest:989 M[CameraDevice:187001] +  :mtkcam-dev3 #1132205
+12-29 11:42:30.778   905 31981 I FlashMgrM: [getPanelRgb] Panel RGB = 0
+12-29 11:42:30.778   905 10567 D MtkCam/ATMsEventMgr: [ATMsEventMgr]set factor(APP_NAME), factor_value(3rd_party)
+12-29 11:42:30.779   905 31981 D isp_tuning_custom: pCtrl is NULL
+12-29 11:42:30.779   905 31981 I chatty  : uid=1047(cameraserver) 3ATHREAD identical 33 lines
+12-29 11:42:30.779   905 31981 D isp_tuning_custom: pCtrl is NULL
+12-29 11:42:30.779   905 31981 W PDTblGen: [getTbl] dev(1) scenario(0) device is not started, no tables can be output. Please module should be started before getting table
+12-29 11:42:30.779   905 31981 E isp_mgr_bpc: apply_P1(): Fail to Gen PDC Table, SensorDev(1), SensorMode(0), FrontBin(0)
+12-29 11:42:30.779   905 31981 E isp_mgr_bpc:  (apply_P1){#339:vendor/mediatek/proprietary/hardware/mtkcam/aaa/source/isp_6s/isp_tuning/../isp_mgr/isp_mgr_bpc.cpp}
+12-29 11:42:30.779   905 32014 D HalIspTemplate: [setP2Isp] custom hint(0, 0)
+12-29 11:42:30.779   905 32014 D isp_tuning_custom: pCtrl is NULL
+12-29 11:42:30.780   905 32014 I chatty  : uid=1047(cameraserver) fpipe.g_p2a identical 46 lines
+12-29 11:42:30.780   905 32014 D isp_tuning_custom: pCtrl is NULL
+12-29 11:42:30.780   905 32014 D gma_core_E2EHDR: [calculateGGM_E2EHDR] start
+12-29 11:42:30.783   905  6483 D AdaptCALTM: GetCustomParameters: No Nvram Content!
+12-29 11:42:30.790   844  1729 I Camera3-Stream: returnBuffer: begin(984)
+12-29 11:42:30.790   844  1729 I Camera3-Stream: returnBuffer: end(984)
+12-29 11:42:30.795   905 32042 D AFAlgo  : 3 70 1 : 
+12-29 11:42:30.795   905 32042 E pd_buf_mgr_c601kes: GetPDWinSetting+ numROIs(2) (GetPDWinSetting){#354:vendor/mediatek/proprietary/custom/mt6853/hal/pd_buf_mgr/c601kes_main/c601kes_pdbuf.cpp}
+12-29 11:42:30.796   676 32038 D         : UL raw: type = 0, ch: 2, ch mask: 0xc, fs for pcm: 48000, fs for content: 48000, fmt = 0x1, period = 20, p_ul_buf_in->b_interleave =0, p_ul_buf_in->data_buf.data_size =3840
+12-29 11:42:30.796   676 32038 D         : UL processed: type = 1, ch: 2, ch mask: 0xc, fs for pcm: 48000, fs for content: 48000, fmt = 0x1, period = 20, b_interleave =0
+12-29 11:42:30.797   904 31955 D MtkOmxVencV4L2: v4l2_set_dma_in_memory fd 16, bytesused 3686400, data_offset 0
+12-29 11:42:30.797   905 31976 D ULog    : R AppRequest:984 M[CameraDevice:187001] -  :mtkcam-AppStreamMgr #1132206
+12-29 11:42:30.797   905 31976 I mtkcam-AppStreamMgr: [0-CallbackHandler::convertMetaToHidlWithMergeEnabled] 0:cvtMeta|req:984 =partRes:10 size:73656
+12-29 11:42:30.802 31838 31926 I RtspSender: wrote Audio packet, size 144
+12-29 11:42:30.802 31838 31926 I RtspSender: wrote Audio packet, size 146
+12-29 11:42:30.803 31838 31926 I RtspSender: wrote Audio packet, size 148
+12-29 11:42:30.803 31838 31926 I RtspSender: wrote Audio packet, size 171
+12-29 11:42:30.804 31838 31926 I RtspSender: wrote Audio packet, size 141
+12-29 11:42:30.804 31838 31926 I RtspSender: wrote Audio packet, size 134
+12-29 11:42:30.805 31838 31926 I RtspSender: wrote Audio packet, size 146
+12-29 11:42:30.806 31838 31926 I RtspSender: wrote Audio packet, size 152
+12-29 11:42:30.807 31838 31926 I BasePacket: waiting for keyframe

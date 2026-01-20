@@ -1,0 +1,48 @@
+---
+description: 
+alwaysApply: true
+enabled: true
+updatedAt: 2025-12-29T03:18:43.217Z
+provider: 
+---
+
+# Camera RTSP 项目结构
+
+## 项目概述
+这是一个 Android 应用，将手机摄像头作为 RTSP 服务器，允许其他设备通过 RTSP 协议访问摄像头画面。
+
+## 核心依赖
+- **RootEncoder**: `com.github.pedroSG94.RootEncoder:library:2.6.1` - 视频编码库
+- **RTSP-Server**: `com.github.pedroSG94:RTSP-Server:1.3.6` - RTSP 服务端实现
+- **Jetpack Compose**: UI 框架
+- **Kotlin Coroutines + Flow**: 异步和状态管理
+
+## 关键文件
+- [app/build.gradle.kts](mdc:app/build.gradle.kts) - 依赖配置，compileSdk=36
+- [RtspServerManager.kt](mdc:app/src/main/java/com/example/camera_rtsp/rtsp/RtspServerManager.kt) - RTSP 服务核心逻辑
+- [RtspStreamingService.kt](mdc:app/src/main/java/com/example/camera_rtsp/service/RtspStreamingService.kt) - 前台服务
+- [HomeScreen.kt](mdc:app/src/main/java/com/example/camera_rtsp/ui/screens/HomeScreen.kt) - 主界面，使用 OpenGlView
+- [SettingsScreen.kt](mdc:app/src/main/java/com/example/camera_rtsp/ui/screens/SettingsScreen.kt) - 设置页面
+
+## 重要 API 注意事项
+### RtspServerCamera2 构造函数
+```kotlin
+RtspServerCamera2(openGlView: OpenGlView, connectChecker: ConnectChecker, port: Int)
+// 或
+RtspServerCamera2(context: Context, connectChecker: ConnectChecker, port: Int)
+```
+
+### prepareVideo 参数顺序
+```kotlin
+prepareVideo(width, height, bitrate, fps, iFrameInterval, rotation)
+```
+
+### prepareAudio 参数顺序
+```kotlin
+prepareAudio(sampleRate, bitrate, isStereo)  // 注意: bitrate 在 isStereo 之前
+```
+
+## 架构
+- **MVVM 模式**: MainViewModel 管理状态
+- **前台服务**: RtspStreamingService 保持后台推流
+- **DataStore**: 持久化设置

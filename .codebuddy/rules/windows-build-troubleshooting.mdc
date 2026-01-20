@@ -1,0 +1,148 @@
+---
+description: 
+alwaysApply: true
+enabled: true
+updatedAt: 2025-12-29T03:20:11.785Z
+provider: 
+---
+
+# Windows Android 项目编译常见问题
+
+## 1. Gradle 命令执行错误
+
+### 问题：`./gradlew` 不是内部或外部命令
+**原因**：Windows 系统不支持 Unix 风格的 `./gradlew` 命令
+
+**解决方案**：
+```powershell
+# 错误写法 (Unix/Mac/Linux)
+./gradlew assembleDebug
+
+# 正确写法 (Windows PowerShell)
+.\gradlew.bat assembleDebug
+
+# 或者
+gradlew.bat assembleDebug
+```
+
+## 2. compileSdk 版本不匹配
+
+### 问题：AAR metadata 检查失败
+```
+Dependency 'androidx.xxx' requires libraries and applications that
+depend on it to compile against version 36 or later of the Android APIs.
+:app is currently compiled against android-35.
+```
+
+**原因**：依赖库要求的 compileSdk 版本高于项目配置
+
+**解决方案**：
+在 `app/build.gradle.kts` 中升级版本：
+```kotlin
+android {
+    compileSdk = 36  // 升级到依赖要求的版本
+    defaultConfig {
+        targetSdk = 36
+    }
+}
+```
+
+## 3. RootEncoder API 参数顺序错误
+
+### 问题：Argument type mismatch
+```
+Argument type mismatch: actual type is 'kotlin.Boolean', but 'kotlin.Int' was expected.
+```
+
+**原因**：`prepareAudio` 参数顺序记错
+
+**解决方案**：
+```kotlin
+// 错误顺序
+camera.prepareAudio(sampleRate, isStereo, bitrate)  // ❌
+
+// 正确顺序
+camera.prepareAudio(sampleRate, bitrate, isStereo)  // ✅
+```
+
+## 4. 类找不到 (Unresolved reference)
+
+### 问题：RtspServerCamera2、VideoCodec 等找不到
+**原因**：
+1. 依赖版本不对
+2. 导入包名错误
+3. 库模块结构变化
+
+**解决方案**：
+```kotlin
+// 正确的依赖配置
+implementation("com.github.pedroSG94.RootEncoder:library:2.6.1")
+implementation("com.github.pedroSG94:RTSP-Server:1.3.6")
+
+// 正确的导入
+import com.pedro.rtspserver.RtspServerCamera2  // 来自 RTSP-Server
+import com.pedro.common.VideoCodec            // 来自 RootEncoder
+import com.pedro.common.AudioCodec
+import com.pedro.library.view.OpenGlView
+import com.pedro.encoder.input.video.CameraHelper
+```
+
+## 5. 构造函数不匹配
+
+### 问题：None of the following candidates is applicable
+**原因**：`RtspServerCamera2` 不接受 `SurfaceView`，需要 `OpenGlView` 或 `Context`
+
+**解决方案**：
+```kotlin
+// 错误
+RtspServerCamera2(surfaceView, connectChecker, port)  // ❌
+
+// 正确
+RtspServerCamera2(openGlView, connectChecker, port)   // ✅
+RtspServerCamera2(context, connectChecker, port)      // ✅
+```
+
+## 6. PowerShell 命令在 CMD 中不可用
+
+### 问题：`Select-String` / `Select-Object` 不是内部或外部命令
+```
+'Select-String' 不是内部或外部命令，也不是可运行的程序或批处理文件。
+'Select-Object' 不是内部或外部命令，也不是可运行的程序或批处理文件。
+```
+
+**原因**：当前终端是 CMD 而非 PowerShell，CMD 不支持 PowerShell 特有的 cmdlet
+
+**解决方案**：
+```cmd
+# ❌ 错误：在 CMD 中使用 PowerShell 管道命令
+.\gradlew.bat assembleDebug 2>&1 | Select-String -Pattern "error"
+.\gradlew.bat assembleDebug 2>&1 | Select-Object -Last 30
+
+# ✅ 正确：直接运行命令，不使用管道过滤
+.\gradlew.bat assembleDebug --no-daemon
+
+# ✅ 或使用 CMD 的 findstr 替代 Select-String
+.\gradlew.bat assembleDebug 2>&1 | findstr /i "error"
+```
+
+**AI 助手注意**：
+- 执行编译命令时，**不要使用** `Select-String`、`Select-Object` 等 PowerShell cmdlet
+- 直接运行 `.\gradlew.bat assembleDebug --no-daemon`，查看完整输出
+- 如需过滤输出，使用 CMD 兼容的 `findstr` 命令
+
+## 编译命令速查
+
+```cmd
+# Windows 编译 Debug APK（CMD 兼容）
+cd h:\scf-test\camerartsp
+.\gradlew.bat assembleDebug --no-daemon
+
+# 安装到设备
+adb install -r app\build\outputs\apk\debug\app-debug.apk
+
+# 清理并重新编译
+.\gradlew.bat clean assembleDebug --no-daemon
+
+# 过滤错误信息（CMD 兼容）
+.\gradlew.bat assembleDebug 2>&1 | findstr /i "error BUILD"
+```
