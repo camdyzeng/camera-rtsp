@@ -257,7 +257,7 @@ ffprobe rtsp://[手机IP]:8554/
 ## 📞 联系方式
 
 - GitHub Issues: [提交问题](https://github.com/camdyzeng/camera-rtsp/issues)
-- Email: [你的邮箱]
+- Email: camdyzeng@qq.com
 
 ---
 
