@@ -421,7 +421,7 @@ fun SettingsScreen(
                             portText = value
                             // 只有当输入是有效端口时才更新设置
                             value.toIntOrNull()?.let { port ->
-                                if (port in 1024..65535) {
+                                if (port in 0..65535) {
                                     localSettings = localSettings.copy(serverPort = port)
                                     hasChanges = true
                                 }
@@ -431,10 +431,12 @@ fun SettingsScreen(
                     keyboardType = KeyboardType.Number,
                     enabled = !isStreaming,
                     isError = portText.isNotEmpty() && 
-                             (portText.toIntOrNull()?.let { it !in 1024..65535 } ?: true),
+                             (portText.toIntOrNull()?.let { it !in 0..65535 } ?: true),
                     supportingText = if (portText.isNotEmpty() && 
-                                       (portText.toIntOrNull()?.let { it !in 1024..65535 } ?: true)) {
-                        "端口范围: 1024-65535"
+                                       (portText.toIntOrNull()?.let { it !in 0..65535 } ?: true)) {
+                        "端口范围: 0-65535"
+                    } else if (portText.toIntOrNull()?.let { it in 1..1023 } == true) {
+                        "系统端口 (1-1023) 可能需要特殊权限"
                     } else null
                 )
                 
