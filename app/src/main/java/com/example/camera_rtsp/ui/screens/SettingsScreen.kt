@@ -408,19 +408,34 @@ fun SettingsScreen(
             // Server Settings
             SettingsSection(title = "服务器设置", icon = Icons.Default.Dns) {
                 // Server Port
+                var portText by remember(localSettings.serverPort) { 
+                    mutableStateOf(localSettings.serverPort.toString()) 
+                }
+                
                 TextFieldSettingItem(
                     title = "端口",
-                    value = localSettings.serverPort.toString(),
+                    value = portText,
                     onValueChange = { value ->
-                        value.toIntOrNull()?.let { port ->
-                            if (port in 1024..65535) {
-                                localSettings = localSettings.copy(serverPort = port)
-                                hasChanges = true
+                        // 允许输入数字和空字符串
+                        if (value.isEmpty() || value.all { it.isDigit() }) {
+                            portText = value
+                            // 只有当输入是有效端口时才更新设置
+                            value.toIntOrNull()?.let { port ->
+                                if (port in 1024..65535) {
+                                    localSettings = localSettings.copy(serverPort = port)
+                                    hasChanges = true
+                                }
                             }
                         }
                     },
                     keyboardType = KeyboardType.Number,
-                    enabled = !isStreaming
+                    enabled = !isStreaming,
+                    isError = portText.isNotEmpty() && 
+                             (portText.toIntOrNull()?.let { it !in 1024..65535 } ?: true),
+                    supportingText = if (portText.isNotEmpty() && 
+                                       (portText.toIntOrNull()?.let { it !in 1024..65535 } ?: true)) {
+                        "端口范围: 1024-65535"
+                    } else null
                 )
                 
                 // Server Path
@@ -663,7 +678,9 @@ private fun TextFieldSettingItem(
     onValueChange: (String) -> Unit,
     keyboardType: KeyboardType = KeyboardType.Text,
     isPassword: Boolean = false,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    isError: Boolean = false,
+    supportingText: String? = null
 ) {
     var passwordVisible by remember { mutableStateOf(false) }
     
@@ -673,12 +690,14 @@ private fun TextFieldSettingItem(
         label = { Text(title) },
         enabled = enabled,
         singleLine = true,
+        isError = isError,
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
         visualTransformation = if (isPassword && !passwordVisible) {
             PasswordVisualTransformation()
         } else {
             VisualTransformation.None
         },
+        supportingText = supportingText?.let { { Text(it) } },
         trailingIcon = if (isPassword) {
             {
                 IconButton(onClick = { passwordVisible = !passwordVisible }) {
