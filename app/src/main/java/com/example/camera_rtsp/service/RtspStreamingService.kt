@@ -22,6 +22,7 @@ import com.example.camera_rtsp.rtsp.RtspServerManager
 import com.example.camera_rtsp.rtsp.StreamingState
 import com.example.camera_rtsp.rtsp.StreamingStats
 import kotlinx.coroutines.*
+import com.example.camera_rtsp.watchdog.StreamingWatchdog
 import kotlinx.coroutines.flow.*
 
 /**
@@ -64,6 +65,7 @@ class RtspStreamingService : Service() {
     private var rtspServerManager: RtspServerManager? = null
     private var wakeLock: PowerManager.WakeLock? = null
     private var settingsRepository: SettingsRepository? = null
+    private var streamingWatchdog: StreamingWatchdog? = null
     
     private val serviceScope = CoroutineScope(Dispatchers.Main + SupervisorJob())
     
@@ -80,6 +82,8 @@ class RtspStreamingService : Service() {
         settingsRepository = SettingsRepository(this)
         // 创建 RtspServerManager（Context 模式）
         rtspServerManager = RtspServerManager(this)
+        // 创建看门狗
+        streamingWatchdog = StreamingWatchdog(this, this)
     }
     
     override fun onBind(intent: Intent?): IBinder {
@@ -105,6 +109,7 @@ class RtspStreamingService : Service() {
     override fun onDestroy() {
         super.onDestroy()
         Log.d(TAG, "Service destroyed")
+        streamingWatchdog?.stop()
         serviceScope.cancel()
         releaseWakeLock()
         rtspServerManager?.release()
@@ -123,13 +128,20 @@ class RtspStreamingService : Service() {
      */
     fun startStreaming(): Boolean {
         acquireWakeLock()
-        return rtspServerManager?.startStreaming() ?: false
+        val success = rtspServerManager?.startStreaming() ?: false
+        if (success) {
+            // 启动看门狗
+            streamingWatchdog?.start()
+        }
+        return success
     }
     
     /**
      * Stop streaming
      */
     fun stopStreaming() {
+        // 停止看门狗
+        streamingWatchdog?.stop()
         rtspServerManager?.stopStreaming()
         releaseWakeLock()
     }
@@ -208,6 +220,22 @@ class RtspStreamingService : Service() {
      * Check if streaming
      */
     fun isStreaming(): Boolean = rtspServerManager?.isStreaming() ?: false
+    
+    /**
+     * Configure watchdog
+     */
+    fun configureWatchdog(
+        autoRecovery: Boolean = true,
+        memoryMonitor: Boolean = true,
+        networkMonitor: Boolean = true
+    ) {
+        streamingWatchdog?.configure(autoRecovery, memoryMonitor, networkMonitor)
+    }
+    
+    /**
+     * Get watchdog status
+     */
+    fun getWatchdogStatus() = streamingWatchdog?.getStatus()
     
     private fun startForegroundWithNotification() {
         val notification = createNotification("RTSP Server Ready", "Tap to open app")
